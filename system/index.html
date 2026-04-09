@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Sentinel | Multi-Agency Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+:root{--bg:#0a0f18;--panel:rgba(22,30,46,0.75);--panel-s:#161e2e;--brd:rgba(255,255,255,0.1);--t1:#e2e8f0;--t2:#94a3b8;--blue:#3b82f6;--red:#ef4444;--green:#10b981;--yellow:#eab308}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t1);display:flex;height:100vh;overflow:hidden;background-image:radial-gradient(circle at 15% 50%,rgba(59,130,246,0.08),transparent 25%),radial-gradient(circle at 85% 30%,rgba(16,185,129,0.05),transparent 25%)}
+h1,h2,h3,h4{color:#f8fafc;font-weight:600}
+h1{font-size:1.5rem;letter-spacing:-0.025em}
+h2{font-size:1.125rem}
+p{font-size:0.875rem;color:var(--t2);line-height:1.5}
+.app{display:flex;width:100%;height:100vh}
+.side{width:260px;min-width:260px;background:var(--panel-s);border-right:1px solid var(--brd);display:flex;flex-direction:column;padding:1.5rem 0}
+.side-hdr{padding:0 1.5rem 1.5rem;border-bottom:1px solid var(--brd);display:flex;align-items:center;gap:0.75rem}
+.navs{display:flex;flex-direction:column;padding:1rem 0.5rem;gap:0.25rem}
+.ni{display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;color:var(--t2);border-radius:0.375rem;cursor:pointer;transition:all 0.2s;font-size:0.875rem;font-weight:500;border-left:3px solid transparent}
+.ni:hover{background:rgba(255,255,255,0.05);color:var(--t1)}
+.ni.on{background:rgba(59,130,246,0.1);color:var(--blue);border-left-color:var(--blue)}
+.main{flex:1;display:flex;flex-direction:column;overflow-y:auto;padding:2rem}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem}
+.badge{display:inline-flex;align-items:center;gap:0.5rem;padding:0.5rem 1rem;background:var(--panel);border:1px solid var(--brd);border-radius:2rem;font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;backdrop-filter:blur(10px)}
+.card{background:var(--panel);border:1px solid var(--brd);border-radius:0.75rem;padding:1.5rem;backdrop-filter:blur(12px);box-shadow:0 4px 6px -1px rgba(0,0,0,0.1)}
+.dz{border:2px dashed var(--brd);border-radius:0.75rem;padding:3rem;text-align:center;transition:all 0.2s;cursor:pointer;background:rgba(0,0,0,0.2)}
+.dz:hover,.dz.active{border-color:var(--blue);background:rgba(59,130,246,0.05)}
+.dz:hover svg{color:var(--blue);transform:translateY(-5px)}
+.dz svg{color:var(--t2);transition:all 0.2s;display:block;margin:0 auto 1rem}
+.btn{background:var(--blue);color:#fff;border:none;padding:0.6rem 1.2rem;border-radius:0.375rem;font-size:0.875rem;font-weight:500;cursor:pointer;transition:background 0.2s;display:inline-flex;align-items:center;gap:0.5rem;font-family:inherit}
+.btn:hover{background:#2563eb}
+.btn:disabled{background:var(--t2);cursor:not-allowed;opacity:0.5}
+.hlog{margin-top:1.5rem;background:#000;padding:1rem;border-radius:0.5rem;font-family:'Courier New',monospace;font-size:0.75rem;color:var(--green);height:180px;overflow-y:auto;border:1px solid var(--brd)}
+.hlog div{margin-bottom:0.3rem;animation:fi 0.3s forwards;opacity:0}
+.gc{width:100%;height:500px;background:rgba(0,0,0,0.6);border:1px solid var(--brd);border-radius:0.75rem;position:relative;overflow:hidden}
+.gc canvas{display:block}
+.gov{position:absolute;top:1rem;left:1rem;pointer-events:none;z-index:10;background:rgba(0,0,0,0.7);padding:0.5rem;border-radius:4px;font-size:0.75rem;border:1px solid rgba(255,255,255,0.1);color:var(--t2)}
+.rb{background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid var(--red);padding:0.25rem 0.5rem;border-radius:0.25rem;font-size:0.7rem;font-weight:bold;text-transform:uppercase;display:inline-block}
+.mb{background:rgba(234,179,8,0.2);color:#fde047;border:1px solid var(--yellow);padding:0.25rem 0.5rem;border-radius:0.25rem;font-size:0.7rem;font-weight:bold;text-transform:uppercase;display:inline-block}
+.lb{color:#86efac;font-size:0.75rem}
+table{width:100%;border-collapse:collapse;font-size:0.875rem}
+th,td{padding:0.75rem 1rem;text-align:left;border-bottom:1px solid var(--brd)}
+th{color:var(--t2);font-weight:500;background:rgba(255,255,255,0.02)}
+tr:hover td{background:rgba(255,255,255,0.02)}
+.al{display:flex;flex-direction:column;gap:1rem}
+.ai{display:flex;justify-content:space-between;align-items:center;padding:1rem;background:rgba(0,0,0,0.2);border:1px solid var(--brd);border-radius:0.5rem;flex-wrap:wrap;gap:1rem}
+.sd{width:14px;height:14px;border-radius:50%;background:var(--t2);display:inline-block}
+.sd.ok{background:var(--green);box-shadow:0 0 10px var(--green)}
+.tab{display:none}.tab.show{display:block}
+.tr{color:#fca5a5}.tg{color:#86efac}
+.mb2{margin-bottom:0.5rem}.mb6{margin-bottom:1.5rem}
+.ninfo{margin-top:1rem;padding:1rem;background:rgba(0,0,0,0.3);border:1px solid var(--brd);border-radius:0.5rem;display:none}
+@keyframes fi{to{opacity:1}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+/* BAR CHART */
+.chart-wrap{display:flex;gap:2rem;flex-wrap:wrap}
+.chart-box{flex:1;min-width:300px}
+.bars{display:flex;align-items:flex-end;gap:12px;height:260px;padding:1rem 0;border-bottom:1px solid var(--brd)}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.bar{width:100%;border-radius:6px 6px 0 0;transition:height 0.8s ease,background 0.3s;cursor:pointer;position:relative;min-width:28px}
+.bar:hover{filter:brightness(1.3)}
+.bar-label{font-size:0.65rem;color:var(--t2);text-align:center;white-space:nowrap}
+.bar-val{font-size:0.7rem;font-weight:600;color:var(--t1)}
+.chart-legend{display:flex;gap:1rem;margin-top:1rem;flex-wrap:wrap}
+.chart-legend span{font-size:0.75rem;display:flex;align-items:center;gap:6px}
+.chart-legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+/* DATA SHEET */
+.sheet-wrap{overflow-x:auto;max-height:420px;overflow-y:auto;border:1px solid var(--brd);border-radius:0.5rem}
+.sheet{border-collapse:collapse;width:100%;font-size:0.8rem}
+.sheet th{position:sticky;top:0;background:var(--panel-s);z-index:2;padding:0.6rem 0.75rem;font-weight:600;color:var(--t2);text-transform:uppercase;font-size:0.7rem;letter-spacing:0.05em;border:1px solid var(--brd)}
+.sheet td{padding:0.5rem 0.75rem;border:1px solid var(--brd);color:var(--t1)}
+.sheet td[contenteditable]{cursor:text;outline:none}
+.sheet td[contenteditable]:focus{background:rgba(59,130,246,0.1);box-shadow:inset 0 0 0 1px var(--blue)}
+.sheet tr:nth-child(even) td{background:rgba(255,255,255,0.015)}
+.sheet-actions{display:flex;gap:0.75rem;margin-top:1rem;flex-wrap:wrap}
+/* AI CHAT */
+.ai-fab{position:fixed;bottom:1.5rem;right:1.5rem;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border:none;color:#fff;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 20px rgba(59,130,246,0.4);z-index:1000;transition:transform 0.2s;display:flex;align-items:center;justify-content:center}
+.ai-fab:hover{transform:scale(1.1)}
+.ai-panel{position:fixed;bottom:5.5rem;right:1.5rem;width:380px;max-height:520px;background:var(--panel-s);border:1px solid var(--brd);border-radius:1rem;display:none;flex-direction:column;z-index:1000;box-shadow:0 8px 40px rgba(0,0,0,0.5);overflow:hidden}
+.ai-panel.open{display:flex}
+.ai-hdr{padding:1rem 1.25rem;border-bottom:1px solid var(--brd);display:flex;align-items:center;gap:0.75rem;background:rgba(59,130,246,0.05)}
+.ai-hdr h3{font-size:0.95rem}
+.ai-body{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:0.75rem;max-height:350px}
+.ai-msg{padding:0.75rem 1rem;border-radius:0.75rem;font-size:0.825rem;line-height:1.5;max-width:90%;animation:fi 0.3s forwards;opacity:0}
+.ai-msg.bot{background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.15);align-self:flex-start;color:var(--t1)}
+.ai-msg.user{background:rgba(255,255,255,0.08);align-self:flex-end;color:var(--t1)}
+.ai-foot{display:flex;gap:0.5rem;padding:0.75rem 1rem;border-top:1px solid var(--brd)}
+.ai-foot input{flex:1;background:rgba(0,0,0,0.3);border:1px solid var(--brd);border-radius:0.5rem;padding:0.6rem 0.75rem;color:var(--t1);font-size:0.85rem;font-family:inherit;outline:none}
+.ai-foot input:focus{border-color:var(--blue)}
+.ai-foot button{background:var(--blue);border:none;color:#fff;padding:0.6rem 1rem;border-radius:0.5rem;cursor:pointer;font-size:0.85rem;font-family:inherit}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="side">
+    <div class="side-hdr">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <h2 style="font-size:1.25rem">Sentinel</h2>
+    </div>
+    <div class="navs">
+      <div class="ni on" onclick="go('network')">&#9737; Network Explorer</div>
+      <div class="ni" onclick="go('ingest')">&#9881; Ingestion Portal</div>
+      <div class="ni" onclick="go('charts')">&#9636; Analytics Charts</div>
+      <div class="ni" onclick="go('sheets')">&#9783; Data Sheets</div>
+      <div class="ni" onclick="go('conflict')">&#9888; Conflict Reports</div>
+      <div class="ni" onclick="go('approve')">&#128274; Multi-Sig Access</div>
+    </div>
+    <div style="margin-top:auto;padding:1rem 1.5rem;border-top:1px solid var(--brd)">
+      <p style="font-size:0.7rem;color:#475569">v2.4.1 &bull; Classification: SECRET</p>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="top">
+      <div>
+        <h1 style="margin-bottom:0.25rem">Dashboard Overview</h1>
+        <p>System: <span class="tg">Online</span> &bull; 14,204,912 Nodes &bull; 3 Agencies Connected</p>
+      </div>
+      <div class="badge">&#128100; Tax Authority Admin</div>
+    </div>
+
+    <!-- NETWORK -->
+    <div id="t-network" class="tab show">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem">
+          <div><h2 class="mb2">Network Explorer</h2><p><span class="tr">Red nodes</span> = high centrality &amp; <strong class="tr">Circular Ownership</strong> detected.</p></div>
+          <div class="rb">&#9888; Risk: High (Louvain)</div>
+        </div>
+        <div class="gc" id="graph-box">
+          <div class="gov"><strong>Algorithms Active:</strong><br>- PageRank Centrality<br>- Louvain Community Detection</div>
+          <canvas id="cv"></canvas>
+        </div>
+        <div class="ninfo" id="ninfo"><h3 id="nn"></h3><p id="nd" style="margin-top:0.25rem"></p></div>
+      </div>
+    </div>
+
+    <!-- INGESTION -->
+    <div id="t-ingest" class="tab">
+      <div class="card">
+        <h2 class="mb2">Multi-Agency Ingestion Portal</h2>
+        <p class="mb6">Securely upload datasets. PII is hashed client-side via AES-256 + salted hashing before entering the central graph.</p>
+        <input type="file" id="finput" accept=".csv,.json,.parquet,.xlsx,.tsv" style="display:none" />
+        <div class="dz" id="dropzone">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4m0 0l-4 4m4-4 4 4"/><path d="M20 16v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2"/></svg>
+          <h3>Drag &amp; Drop Dataset Here</h3>
+          <p style="margin-bottom:1rem">Supports .csv, .json, .parquet (Max 5GB)</p>
+          <button class="btn" id="ubtn" onclick="document.getElementById('finput').click()">Select File</button>
+        </div>
+        <div class="hlog" id="hlog" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- CONFLICTS -->
+    <div id="t-conflict" class="tab">
+      <div class="card">
+        <h2 class="mb2">Cross-Agency Match Conflicts</h2>
+        <p class="mb6">Discrepancies between Tax vs. Customs reporting detected via Private Set Intersection.</p>
+        <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Entity</th><th>Tax Revenue</th><th>Customs Imports</th><th>Flag</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Global Trade Corp</strong><br><span style="font-size:0.7rem;color:#64748b">Tax ID: 902-12-XXX</span></td><td class="tr" style="font-weight:700">$0</td><td class="tr" style="font-weight:700">$5,240,000</td><td><span class="rb">High Risk</span></td></tr>
+            <tr><td><strong>Apex Shell Holdings</strong><br><span style="font-size:0.7rem;color:#64748b">Tax ID: 118-44-XXX</span></td><td>$12,000</td><td class="tr" style="font-weight:700">$840,000</td><td><span class="mb">Medium</span></td></tr>
+            <tr><td><strong>Omega Logistics Ltd</strong><br><span style="font-size:0.7rem;color:#64748b">Tax ID: 330-91-XXX</span></td><td>$3,200</td><td class="tr" style="font-weight:700">$1,920,000</td><td><span class="rb">High Risk</span></td></tr>
+            <tr><td><strong>Delta Partners AG</strong><br><span style="font-size:0.7rem;color:#64748b">Tax ID: 501-22-XXX</span></td><td>$450,000</td><td>$470,000</td><td><span class="lb">Low Risk</span></td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- APPROVALS -->
+    <div id="t-approve" class="tab">
+      <div class="card">
+        <h2 class="mb2">Multi-Agency Access Requests</h2>
+        <p class="mb6">Cryptographic multi-sig approvals required to unmask PII or access combined datasets across agency silos.</p>
+        <div class="al">
+          <div class="ai">
+            <div style="flex:1;min-width:200px"><h4 style="margin-bottom:0.25rem">Tax Authority &#8594; Customs Dataset #429</h4><p style="font-size:0.75rem">Reason: Audit #8812 - Suspicion of smuggling ring</p></div>
+            <div style="display:flex;gap:1.5rem;align-items:center">
+              <div style="text-align:center"><div style="font-size:0.6rem;margin-bottom:4px;text-transform:uppercase;color:var(--t2)">Tax</div><div class="sd ok"></div></div>
+              <div style="text-align:center"><div style="font-size:0.6rem;margin-bottom:4px;text-transform:uppercase;color:var(--t2)">Customs</div><div class="sd"></div></div>
+              <div style="text-align:center"><div style="font-size:0.6rem;margin-bottom:4px;text-transform:uppercase;color:var(--t2)">Registry</div><div class="sd ok"></div></div>
+              <button class="btn" style="padding:0.4rem 0.8rem;font-size:0.75rem" onclick="this.textContent='Pending...'">Approve</button>
+            </div>
+          </div>
+          <div class="ai">
+            <div style="flex:1;min-width:200px"><h4 style="margin-bottom:0.25rem">Registry &#8594; Tax Authority Dataset #12</h4><p style="font-size:0.75rem">Reason: Verify UBOs for newly registered entity</p></div>
+            <div style="display:flex;gap:1.5rem;align-items:center">
+              <div style="text-align:center"><div style="font-size:0.6rem;margin-bottom:4px;text-transform:uppercase;color:var(--t2)">Tax</div><div class="sd ok"></div></div>
+              <div style="text-align:center"><div style="font-size:0.6rem;margin-bottom:4px;text-transform:uppercase;color:var(--t2)">Customs</div><div class="sd ok"></div></div>
+              <div style="text-align:center"><div style="font-size:0.6rem;margin-bottom:4px;text-transform:uppercase;color:var(--t2)">Registry</div><div class="sd ok"></div></div>
+              <button class="btn" style="padding:0.4rem 0.8rem;font-size:0.75rem" disabled>Authorized &#10003;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS CHARTS -->
+    <div id="t-charts" class="tab">
+      <div class="card mb6">
+        <h2 class="mb2">Risk Analytics Dashboard</h2>
+        <p class="mb6">Aggregated risk metrics across all linked agencies. Bar heights represent relative scores.</p>
+        <div class="chart-wrap">
+          <div class="chart-box">
+            <h4 class="mb2" style="font-size:0.85rem">Entity Risk Scores</h4>
+            <div class="bars" id="risk-bars"></div>
+            <div class="chart-legend"><span><i style="background:#ef4444"></i>High Risk</span><span><i style="background:#eab308"></i>Medium</span><span><i style="background:#3b82f6"></i>Low</span></div>
+          </div>
+          <div class="chart-box">
+            <h4 class="mb2" style="font-size:0.85rem">Capital Outflow by Agency ($M)</h4>
+            <div class="bars" id="outflow-bars"></div>
+            <div class="chart-legend"><span><i style="background:#8b5cf6"></i>Tax Auth</span><span><i style="background:#06b6d4"></i>Customs</span><span><i style="background:#10b981"></i>Registry</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h4 class="mb2" style="font-size:0.85rem">Monthly Flagged Entities</h4>
+        <div class="bars" id="monthly-bars" style="height:200px"></div>
+      </div>
+    </div>
+
+    <!-- DATA SHEETS -->
+    <div id="t-sheets" class="tab">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem">
+          <div><h2 class="mb2">Data Collection Sheets</h2><p>Click any cell to edit. Add/export rows for cross-agency analysis.</p></div>
+        </div>
+        <div class="sheet-wrap">
+          <table class="sheet" id="datasheet">
+            <thead><tr><th>#</th><th>Entity Name</th><th>Tax ID (Hashed)</th><th>Revenue ($)</th><th>Imports ($)</th><th>Risk Score</th><th>Agency Source</th><th>Status</th></tr></thead>
+            <tbody id="sheet-body"></tbody>
+          </table>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn" onclick="addRow()">+ Add Row</button>
+          <button class="btn" style="background:#10b981" onclick="exportCSV()">&#8681; Export CSV</button>
+          <button class="btn" style="background:#8b5cf6" onclick="clearSheet()">Clear All</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:2rem;font-size:0.7rem;color:#475569;text-align:center;border-top:1px solid rgba(255,255,255,0.05);padding-top:1rem">
+      Security: AES-256 | Processing: Spark/GraphX | Analysis: Louvain Modularity | Privacy: Differential Privacy
+    </div>
+  </div>
+</div>
+
+<!-- AI ASSISTANT -->
+<button class="ai-fab" id="ai-toggle" onclick="toggleAI()" title="AI Assistant">&#9883;</button>
+<div class="ai-panel" id="ai-panel">
+  <div class="ai-hdr">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+    <h3>Sentinel AI Guide</h3>
+    <button onclick="toggleAI()" style="margin-left:auto;background:none;border:none;color:var(--t2);cursor:pointer;font-size:1.2rem">&times;</button>
+  </div>
+  <div class="ai-body" id="ai-body">
+    <div class="ai-msg bot">Welcome to <strong>Project Sentinel</strong>. I can help you navigate the dashboard, explain risk scores, guide data ingestion, or answer questions about graph analytics. What would you like to know?</div>
+  </div>
+  <div class="ai-foot">
+    <input type="text" id="ai-input" placeholder="Ask about risk scores, graph patterns..." onkeydown="if(event.key==='Enter')sendAI()">
+    <button onclick="sendAI()">Send</button>
+  </div>
+</div>
+
+<script>
+/* TAB SWITCHING */
+function go(t){
+  document.querySelectorAll('.tab').forEach(function(e){e.classList.remove('show')});
+  document.querySelectorAll('.ni').forEach(function(e){e.classList.remove('on')});
+  var target=document.getElementById('t-'+t);
+  if(target)target.classList.add('show');
+  var items=document.querySelectorAll('.ni');
+  var map={network:0,ingest:1,charts:2,sheets:3,conflict:4,approve:5};
+  if(map[t]!==undefined && items[map[t]])items[map[t]].classList.add('on');
+  if(t==='charts')try{renderCharts()}catch(e){console.log(e)}
+  if(t==='network'&&!window.cyInitialized)try{initCanvas()}catch(e){console.log(e)}
+}
+
+/* INGESTION SIMULATION */
+function runIngest(fileName, fileSize){
+  var name=fileName||'agency_dataset.csv';
+  var size=fileSize?formatSize(fileSize):'1.8 MB';
+  var log=document.getElementById('hlog');
+  log.style.display='block';log.innerHTML='';
+  var btn=document.getElementById('ubtn');
+  btn.disabled=true;btn.textContent='Processing...';
+  var lines=[
+    '[SYSTEM] Initiating PSI Middleware...',
+    '[READ] Received '+name+' ('+size+')',
+    '[HASH] AES-256 + Salt applied to Row #100 Identity Key',
+    '[HASH] AES-256 + Salt applied to Row #200 Identity Key',
+    '[HASH] AES-256 + Salt applied to Row #300 Identity Key',
+    '[HASH] AES-256 + Salt applied to Row #400 Identity Key',
+    '[HASH] AES-256 + Salt applied to Row #500 Identity Key',
+    '[PRIVACY] Injecting Differential Privacy noise (epsilon=0.5)',
+    '[SUCCESS] All records from '+name+' hashed and pushed to Graph DB.'
+  ];
+  var i=0;
+  var iv=setInterval(function(){
+    if(i<lines.length){var d=document.createElement('div');d.textContent='> '+lines[i];log.appendChild(d);log.scrollTop=log.scrollHeight;i++}
+    else{clearInterval(iv);btn.disabled=false;btn.textContent='Select File'}
+  },400);
+}
+function formatSize(b){if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(1)+' MB'}
+
+/* FILE INPUT */
+document.getElementById('finput').addEventListener('change',function(e){
+  if(e.target.files&&e.target.files[0]){
+    var f=e.target.files[0];
+    runIngest(f.name,f.size);
+    e.target.value='';
+  }
+});
+
+/* DROPZONE */
+var dz=document.getElementById('dropzone');
+dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('active')});
+dz.addEventListener('dragleave',function(){dz.classList.remove('active')});
+dz.addEventListener('drop',function(e){
+  e.preventDefault();dz.classList.remove('active');
+  if(e.dataTransfer.files&&e.dataTransfer.files[0]){
+    var f=e.dataTransfer.files[0];
+    runIngest(f.name,f.size);
+  }
+});
+
+/* CANVAS GRAPH ENGINE */
+var nodes=[
+  {id:'a',x:400,y:200,r:24,name:'Global Trade Corp',type:'Entity',risk:92,color:'#ef4444',glow:'rgba(239,68,68,0.4)'},
+  {id:'b',x:250,y:350,r:22,name:'Apex Holdings',type:'Entity',risk:87,color:'#ef4444',glow:'rgba(239,68,68,0.4)'},
+  {id:'c',x:550,y:350,r:22,name:'Omega Logistics',type:'Entity',risk:85,color:'#ef4444',glow:'rgba(239,68,68,0.4)'},
+  {id:'d',x:100,y:250,r:16,name:'John Doe',type:'Individual',risk:40,color:'#3b82f6',glow:'rgba(59,130,246,0.3)'},
+  {id:'e',x:150,y:420,r:16,name:'Acme Supplies',type:'Entity',risk:25,color:'#3b82f6',glow:'rgba(59,130,246,0.3)'},
+  {id:'f',x:650,y:200,r:16,name:'Delta Partners',type:'Entity',risk:30,color:'#3b82f6',glow:'rgba(59,130,246,0.3)'},
+  {id:'g',x:680,y:400,r:14,name:'Jane Smith',type:'Individual',risk:15,color:'#3b82f6',glow:'rgba(59,130,246,0.3)'},
+  {id:'h',x:400,y:420,r:16,name:'TXN-44021',type:'Transaction',risk:70,color:'#eab308',glow:'rgba(234,179,8,0.3)'}
+];
+var edges=[
+  {from:'a',to:'b',label:'OWNED_BY',circ:false},
+  {from:'b',to:'c',label:'OWNED_BY',circ:false},
+  {from:'c',to:'a',label:'OWNED_BY',circ:true},
+  {from:'e',to:'a',label:'TRANSACTED_WITH',circ:false},
+  {from:'d',to:'b',label:'REGISTERED_AT',circ:false},
+  {from:'f',to:'a',label:'TRANSACTED_WITH',circ:false},
+  {from:'g',to:'c',label:'REGISTERED_AT',circ:false},
+  {from:'h',to:'a',label:'TRANSACTED_WITH',circ:false},
+  {from:'h',to:'b',label:'TRANSACTED_WITH',circ:false}
+];
+
+var cv,ctx,W,H,drag=null,mx=0,my=0,hovered=null,time=0;
+
+function findNode(id){for(var i=0;i<nodes.length;i++)if(nodes[i].id===id)return nodes[i];return null}
+
+function initCanvas(){
+  window.cyInitialized=true;
+  cv=document.getElementById('cv');
+  var box=document.getElementById('graph-box');
+  if(!box||!cv)return;
+  W=box.clientWidth||800;H=box.clientHeight||500;
+  cv.width=W;cv.height=H;
+  ctx=cv.getContext('2d');
+  // center nodes
+  var ox=(W-800)/2,oy=(H-500)/2;
+  for(var i=0;i<nodes.length;i++){nodes[i].x+=ox;nodes[i].y+=oy}
+  cv.addEventListener('mousedown',onDown);
+  cv.addEventListener('mousemove',onMove);
+  cv.addEventListener('mouseup',onUp);
+  cv.addEventListener('click',onClick);
+  requestAnimationFrame(draw);
+}
+
+function onDown(e){var r=cv.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top;for(var i=nodes.length-1;i>=0;i--){var n=nodes[i],dx=mx-n.x,dy=my-n.y;if(dx*dx+dy*dy<n.r*n.r*4){drag=n;break}}}
+function onMove(e){var r=cv.getBoundingClientRect();var x=e.clientX-r.left,y=e.clientY-r.top;if(drag){drag.x=x;drag.y=y}hovered=null;for(var i=nodes.length-1;i>=0;i--){var n=nodes[i],dx=x-n.x,dy=y-n.y;if(dx*dx+dy*dy<n.r*n.r*4){hovered=n;cv.style.cursor='pointer';return}}cv.style.cursor='default'}
+function onUp(){drag=null}
+function onClick(e){if(hovered){document.getElementById('ninfo').style.display='block';document.getElementById('nn').textContent=hovered.name+' ('+hovered.type+')';document.getElementById('nd').textContent='Risk Score: '+hovered.risk+'/100 | Connections: '+(function(n){var c=0;for(var i=0;i<edges.length;i++)if(edges[i].from===n.id||edges[i].to===n.id)c++;return c})(hovered)+' | PageRank: '+(hovered.risk/100).toFixed(3)}}
+
+function drawArrow(x1,y1,x2,y2,color,dashed){
+  var dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy);
+  var ux=dx/len,uy=dy/len;
+  var tx=x2-ux*20,ty=y2-uy*20;
+  ctx.beginPath();
+  if(dashed)ctx.setLineDash([6,4]);else ctx.setLineDash([]);
+  ctx.moveTo(x1+ux*18,y1+uy*18);ctx.lineTo(tx,ty);
+  ctx.strokeStyle=color;ctx.lineWidth=dashed?2.5:1.5;ctx.stroke();
+  ctx.setLineDash([]);
+  // arrowhead
+  var ax=tx,ay=ty,a=Math.atan2(dy,dx),hl=10,ha=0.45;
+  ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax-hl*Math.cos(a-ha),ay-hl*Math.sin(a-ha));ctx.lineTo(ax-hl*Math.cos(a+ha),ay-hl*Math.sin(a+ha));ctx.closePath();ctx.fillStyle=color;ctx.fill();
+}
+
+function draw(){
+  time+=0.02;
+  ctx.clearRect(0,0,W,H);
+  // draw edges
+  for(var i=0;i<edges.length;i++){
+    var e=edges[i],a=findNode(e.from),b=findNode(e.to);
+    if(!a||!b)continue;
+    var col=e.circ?'#ef4444':'rgba(255,255,255,0.2)';
+    drawArrow(a.x,a.y,b.x,b.y,col,e.circ);
+    // label
+    var mx2=(a.x+b.x)/2,my2=(a.y+b.y)/2;
+    ctx.font='9px Inter,sans-serif';ctx.fillStyle='#64748b';ctx.textAlign='center';ctx.fillText(e.label,mx2,my2-6);
+  }
+  // draw nodes
+  for(var i=0;i<nodes.length;i++){
+    var n=nodes[i];
+    var pulse=n.risk>80?Math.sin(time*2)*3:0;
+    // glow
+    ctx.beginPath();ctx.arc(n.x,n.y,n.r+8+pulse,0,Math.PI*2);
+    ctx.fillStyle=n.glow;ctx.fill();
+    // node
+    ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+    ctx.fillStyle=n.color;ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=1;ctx.stroke();
+    // hover ring
+    if(hovered===n){ctx.beginPath();ctx.arc(n.x,n.y,n.r+4,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()}
+    // label
+    ctx.font='600 10px Inter,sans-serif';ctx.fillStyle='#cbd5e1';ctx.textAlign='center';ctx.fillText(n.name,n.x,n.y+n.r+16);
+    // risk inside
+    ctx.font='bold 9px Inter,sans-serif';ctx.fillStyle='#fff';ctx.fillText(n.risk,n.x,n.y+3);
+  }
+  requestAnimationFrame(draw);
+}
+
+window.addEventListener('DOMContentLoaded',function(){
+  try{initCanvas()}catch(e){console.log('Canvas init error:',e)}
+  try{initSheet()}catch(e){console.log('Sheet init error:',e)}
+});
+window.addEventListener('resize',function(){
+  try{
+    var box=document.getElementById('graph-box');
+    if(box&&cv){W=box.clientWidth;H=box.clientHeight;cv.width=W;cv.height=H;}
+  }catch(e){}
+});
+
+/* ===== BAR CHARTS ===== */
+function makeBars(containerId, data){
+  var el=document.getElementById(containerId);if(!el)return;
+  el.innerHTML='';
+  var max=0;data.forEach(function(d){if(d.val>max)max=d.val});
+  data.forEach(function(d){
+    var col=document.createElement('div');col.className='bar-col';
+    var val=document.createElement('div');val.className='bar-val';val.textContent=d.val;
+    var bar=document.createElement('div');bar.className='bar';
+    bar.style.background=d.color;bar.style.height='0px';
+    bar.title=d.label+': '+d.val;
+    var lbl=document.createElement('div');lbl.className='bar-label';lbl.textContent=d.label;
+    col.appendChild(val);col.appendChild(bar);col.appendChild(lbl);el.appendChild(col);
+    setTimeout(function(){bar.style.height=Math.max((d.val/max)*220,8)+'px'},50);
+  });
+}
+function renderCharts(){
+  makeBars('risk-bars',[
+    {label:'Global Trade',val:92,color:'#ef4444'},{label:'Apex',val:87,color:'#ef4444'},
+    {label:'Omega',val:85,color:'#ef4444'},{label:'TXN-44021',val:70,color:'#eab308'},
+    {label:'John Doe',val:40,color:'#eab308'},{label:'Delta',val:30,color:'#3b82f6'},
+    {label:'Acme',val:25,color:'#3b82f6'},{label:'Jane',val:15,color:'#3b82f6'}
+  ]);
+  makeBars('outflow-bars',[
+    {label:'Q1',val:12.4,color:'#8b5cf6'},{label:'Q1',val:8.1,color:'#06b6d4'},{label:'Q1',val:3.2,color:'#10b981'},
+    {label:'Q2',val:15.7,color:'#8b5cf6'},{label:'Q2',val:11.3,color:'#06b6d4'},{label:'Q2',val:4.8,color:'#10b981'},
+    {label:'Q3',val:9.2,color:'#8b5cf6'},{label:'Q3',val:14.6,color:'#06b6d4'},{label:'Q3',val:5.1,color:'#10b981'}
+  ]);
+  makeBars('monthly-bars',[
+    {label:'Jan',val:23,color:'#3b82f6'},{label:'Feb',val:31,color:'#3b82f6'},
+    {label:'Mar',val:18,color:'#3b82f6'},{label:'Apr',val:45,color:'#ef4444'},
+    {label:'May',val:52,color:'#ef4444'},{label:'Jun',val:38,color:'#eab308'},
+    {label:'Jul',val:29,color:'#3b82f6'},{label:'Aug',val:61,color:'#ef4444'},
+    {label:'Sep',val:47,color:'#ef4444'},{label:'Oct',val:33,color:'#eab308'},
+    {label:'Nov',val:28,color:'#3b82f6'},{label:'Dec',val:41,color:'#eab308'}
+  ]);
+}
+
+/* ===== DATA SHEETS ===== */
+var sheetData=[
+  ['Global Trade Corp','a3f9..c2d1','0','5,240,000','92','Customs','Flagged'],
+  ['Apex Shell Holdings','b7e2..f4a8','12,000','840,000','87','Tax Auth','Under Review'],
+  ['Omega Logistics Ltd','c1d4..e9b3','3,200','1,920,000','85','Customs','Flagged'],
+  ['Delta Partners AG','d8f1..a2c7','450,000','470,000','30','Registry','Clear'],
+  ['Acme Supplies Inc','e4b6..d1f9','180,000','95,000','25','Tax Auth','Clear']
+];
+var rowCount=0;
+function initSheet(){
+  var body=document.getElementById('sheet-body');body.innerHTML='';rowCount=0;
+  sheetData.forEach(function(r){addRowData(r)});
+}
+function addRowData(data){
+  rowCount++;var body=document.getElementById('sheet-body');
+  var tr=document.createElement('tr');
+  var numTd=document.createElement('td');numTd.textContent=rowCount;numTd.style.color='#64748b';tr.appendChild(numTd);
+  data.forEach(function(val){
+    var td=document.createElement('td');td.contentEditable='true';td.textContent=val;tr.appendChild(td);
+  });
+  body.appendChild(tr);
+}
+function addRow(){addRowData(['','','','','','','Pending'])}
+function clearSheet(){document.getElementById('sheet-body').innerHTML='';rowCount=0}
+function exportCSV(){
+  var rows=[['#','Entity Name','Tax ID','Revenue','Imports','Risk Score','Agency','Status']];
+  document.querySelectorAll('#sheet-body tr').forEach(function(tr){
+    var row=[];tr.querySelectorAll('td').forEach(function(td){row.push(td.textContent)});rows.push(row);
+  });
+  var csv=rows.map(function(r){return r.join(',')}).join('\n');
+  var blob=new Blob([csv],{type:'text/csv'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sentinel_data.csv';a.click();
+}
+
+/* ===== AI ASSISTANT ===== */
+function toggleAI(){document.getElementById('ai-panel').classList.toggle('open')}
+var aiResponses={
+  'risk':['Risk scores range from 0-100 and are computed using <strong>PageRank centrality</strong> and <strong>degree analysis</strong>. Entities above 75 are flagged as High Risk. The algorithm considers: number of connections, transaction volume, and circular ownership patterns.'],
+  'circular':['Circular ownership is when Company A owns B, B owns C, and C owns A — creating a loop. This is a classic fraud pattern used to <strong>hide beneficial ownership</strong> and funnel money. The Network Explorer highlights these with red dashed edges.'],
+  'ingestion':['To ingest data: go to the <strong>Ingestion Portal</strong>, drag a dataset (.csv, .json) or click Select File. The system automatically applies AES-256 hashing to all PII fields before storing them in the graph database. Differential Privacy noise is added to prevent re-identification.'],
+  'graph':['The graph uses a Neo4j-style schema with 3 node types: <strong>Entity</strong> (companies), <strong>Individual</strong> (people), and <strong>Transaction</strong> (money flows). Edges represent relationships: OWNED_BY, TRANSACTED_WITH, and REGISTERED_AT.'],
+  'psi':['Private Set Intersection (PSI) allows two agencies to find common records <strong>without revealing non-matching data</strong>. For example, Tax and Customs can identify shared entities without exposing their full datasets to each other.'],
+  'louvain':['The <strong>Louvain algorithm</strong> detects communities (clusters) in the graph. It optimizes modularity to group tightly-connected entities. Fraud rings often form distinct communities with dense internal connections.'],
+  'export':['You can export data from the <strong>Data Sheets</strong> tab using the Export CSV button. All editable cells will be included. The exported file can be used for further analysis in Excel or other tools.'],
+  'sheet':['The <strong>Data Sheets</strong> tab provides an editable spreadsheet. Click any cell to modify it. Use "+ Add Row" to add entities, and "Export CSV" to download the data. This is useful for preparing datasets before ingestion.'],
+  'chart':['The <strong>Analytics Charts</strong> tab shows bar charts for entity risk scores, capital outflow by agency per quarter, and monthly flagged entity counts. Red bars indicate high-risk periods or entities.'],
+  'approval':['The <strong>Multi-Sig Access</strong> system requires cryptographic approval from multiple agencies before PII can be unmasked. All three agencies (Tax, Customs, Registry) must sign off. This prevents any single agency from accessing sensitive data alone.'],
+  'help':['I can help with: <strong>risk scores</strong>, <strong>circular ownership</strong>, <strong>data ingestion</strong>, <strong>graph schema</strong>, <strong>PSI privacy</strong>, <strong>Louvain clustering</strong>, <strong>data sheets</strong>, <strong>charts</strong>, <strong>export</strong>, and <strong>multi-sig approvals</strong>. Just ask!']
+};
+function sendAI(){
+  var input=document.getElementById('ai-input');
+  var text=input.value.trim();if(!text)return;
+  var body=document.getElementById('ai-body');
+  var userMsg=document.createElement('div');userMsg.className='ai-msg user';userMsg.textContent=text;body.appendChild(userMsg);
+  input.value='';
+  setTimeout(function(){
+    var botMsg=document.createElement('div');botMsg.className='ai-msg bot';
+    var reply='I can help with risk analysis, graph patterns, data ingestion, and more. Try asking about <strong>risk scores</strong>, <strong>circular ownership</strong>, <strong>PSI</strong>, or type <strong>help</strong> for a full list of topics.';
+    var lower=text.toLowerCase();
+    var keys=Object.keys(aiResponses);
+    for(var i=0;i<keys.length;i++){if(lower.indexOf(keys[i])!==-1){reply=aiResponses[keys[i]][0];break}}
+    botMsg.innerHTML=reply;body.appendChild(botMsg);body.scrollTop=body.scrollHeight;
+  },600);
+}
+</script>
+</body>
+</html>
